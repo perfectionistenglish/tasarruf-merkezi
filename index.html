@@ -2425,13 +2425,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       footer.appendChild(bar);
     }
 
-    const sourceOrder = ["TCMB", "EPDK", "BTK", "DASK"];
-    const dynamicKeys = Object.keys(checks || {});
-    const keysToShow = Array.from(new Set([...sourceOrder, ...dynamicKeys]));
+    const normalized = {};
+    Object.entries(checks || {}).forEach(([k, v]) => {
+      const cleanKey = k.replace(/_site$/i, "").toUpperCase();
+      if (!(cleanKey in normalized) || Boolean(v?.reachable ?? v)) {
+        normalized[cleanKey] = v;
+      }
+    });
+    const keysToShow = ["TCMB", "EPDK", "BTK", "DASK"];
 
     const badgesHtml = keysToShow
       .map((srcKey) => {
-        const entry = checks[srcKey];
+        const entry = normalized[srcKey];
         const isOk = typeof entry === "object" && entry !== null ? Boolean(entry.reachable) : Boolean(entry);
         const cls = isOk ? "tm-badge tm-badge-ok" : "tm-badge tm-badge-warn";
         const statusText = isOk ? "Aktif" : "Yedek";
