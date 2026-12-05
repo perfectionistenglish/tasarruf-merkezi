@@ -2212,4 +2212,36 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   </script>
 
 
+<!-- TASARRUF_MERKEZI_LIVE_PRICES_BINDING -->
+<script>
+(async function () {
+  try {
+    const res = await fetch("./data/live_prices.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return;
+    const payload = await res.json();
+    window.__LIVE_PRICES__ = payload;
+
+    const updatedAt = payload?.meta?.last_updated;
+    if (updatedAt) {
+      document.querySelectorAll("[data-live-updated]").forEach((el) => {
+        el.textContent = updatedAt;
+      });
+    }
+
+    const categories = payload?.categories || {};
+    Object.entries(categories).forEach(([catKey, catData]) => {
+      document.querySelectorAll(`[data-live-category="${catKey}"]`).forEach((container) => {
+        if (catData?.label && container.dataset.liveTarget === "label") {
+          container.textContent = catData.label;
+        }
+      });
+    });
+
+    document.dispatchEvent(new CustomEvent("livePricesLoaded", { detail: payload }));
+  } catch (err) {
+    console.warn("Live prices JSON could not be loaded:", err);
+  }
+})();
+</script>
+
 </body></html>
