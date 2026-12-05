@@ -1,0 +1,157 @@
+{
+  "meta": {
+    "platform": "tasarruf-merkezi",
+    "currency": "TRY",
+    "last_updated": "2026-12-05T10:13:29Z",
+    "source_mode": "free_open_feeds_no_api_key",
+    "source_checks": {
+      "tcmb_site": {
+        "reachable": true,
+        "status_code": 200
+      },
+      "epdk_site": {
+        "reachable": true,
+        "status_code": 200
+      },
+      "btk_site": {
+        "reachable": true,
+        "status_code": 200
+      },
+      "dask_site": {
+        "reachable": true,
+        "status_code": 200
+      }
+    }
+  },
+  "categories": {
+    "enerji": {
+      "label": "Elektrik ve Doğalgaz",
+      "items": [
+        {
+          "id": "elektrik-mesken-tarife",
+          "title": "Mesken Elektrik Tarife ve Tasarruf Takibi",
+          "metric_label": "Referans Birim / Tasarruf Hedefi",
+          "value": "Güncel EPDK/EPİAŞ Bülten Takibi",
+          "potential_saving_pct": 15,
+          "status": "active",
+          "source_url": "https://www.epdk.gov.tr/"
+        },
+        {
+          "id": "dogalgaz-konut-tarife",
+          "title": "Konut Doğalgaz Tarife ve Yalıtım/Kombi Tasarrufu",
+          "metric_label": "Referans Dönem",
+          "value": "Aylık BOTAŞ/EPDK Bülten Kontrolü",
+          "potential_saving_pct": 20,
+          "status": "active",
+          "source_url": "https://www.botas.gov.tr/"
+        }
+      ]
+    },
+    "internet_abonelik": {
+      "label": "İnternet ve Dijital Abonelikler",
+      "items": [
+        {
+          "id": "ev-interneti-taahhut",
+          "title": "Ev İnterneti Taahhüt Bitimi ve Paket Karşılaştırma",
+          "metric_label": "Önerilen Aksiyon",
+          "value": "Taahhüt bitiminden 30 gün önce teklif yenileme",
+          "potential_saving_pct": 25,
+          "status": "active",
+          "source_url": "https://www.btk.gov.tr/"
+        },
+        {
+          "id": "dijital-abonelik-denetimi",
+          "title": "Kullanılmayan Dijital Abonelik İptal Kontrolü",
+          "metric_label": "Hedef",
+          "value": "Aylık tekrarlayan ödemelerin sadeleştirilmesi",
+          "potential_saving_pct": 30,
+          "status": "active",
+          "source_url": "https://perfectionistenglish.github.io/tasarruf-merkezi/"
+        }
+      ]
+    },
+    "banka": {
+      "label": "Bankacılık, Mevduat ve Kredi",
+      "items": [
+        {
+          "id": "piyasa-gostergeleri",
+          "title": "Resmi Ekonomi ve Piyasa Göstergeleri",
+          "metric_label": "Veri Kaynağı",
+          "value": "TCMB / Resmi Duyuru Akışı",
+          "potential_saving_pct": 12,
+          "status": "active",
+          "source_url": "https://www.tcmb.gov.tr/"
+        },
+        {
+          "id": "masraf-ve-eft-optimizasyonu",
+          "title": "Hesap İşletim ve Transfer Masraf Optimizasyonu",
+          "metric_label": "Hedef",
+          "value": "Ücretsiz/düşük masraflı kanal kullanımı",
+          "potential_saving_pct": 100,
+          "status": "active",
+          "source_url": "https://www.bddk.org.tr/"
+        }
+      ]
+    },
+    "sigorta": {
+      "label": "DASK, Tamamlayıcı Sağlık ve Trafik Sigortası",
+      "items": [
+        {
+          "id": "zorunlu-trafik-dask",
+          "title": "Zorunlu Trafik ve DASK Yenileme Karşılaştırması",
+          "metric_label": "Önerilen Aksiyon",
+          "value": "Poliçe bitiminden 15 gün önce en az 3 teklif",
+          "potential_saving_pct": 22,
+          "status": "active",
+          "source_url": "https://www.dask.gov.tr/"
+        },
+        {
+          "id": "saglik-policesi-teminat",
+          "title": "Tamamlayıcı Sağlık Poliçesi Teminat ve Kapsam Kontrolü",
+          "metric_label": "Hedef",
+          "value": "İhtiyaç dışı ek teminatların ayıklanması",
+          "potential_saving_pct": 18,
+          "status": "active",
+          "source_url": "https://www.tsb.org.tr/"
+        }
+      ]
+    },
+    "borc_kart": {
+      "label": "Kredi Kartı ve Borç Yapılandırma",
+      "items": [
+        {
+          "id": "kredi-karti-asgari-yonetim",
+          "title": "Kredi Kartı Dönem Borcu ve Faiz Kaçınma Planı",
+          "metric_label": "Hedef",
+          "value": "Tam dönem ödemesi ve taksit disiplini",
+          "potential_saving_pct": 35,
+          "status": "active",
+          "source_url": "https://www.bddk.org.tr/"
+        }
+      ]
+    },
+    "arac_alisveris": {
+      "label": "Akaryakıt, Bakım ve Akıllı Alışveriş",
+      "items": [
+        {
+          "id": "akaryakit-ve-bakim-planlama",
+          "title": "Akaryakıt ve Periyodik Bakım Maliyet Takibi",
+          "metric_label": "Hedef",
+          "value": "Rota planlaması ve zamanında bakım",
+          "potential_saving_pct": 15,
+          "status": "active",
+          "source_url": "https://perfectionistenglish.github.io/tasarruf-merkezi/"
+        },
+        {
+          "id": "market-ve-temel-ihtiyac",
+          "title": "Temel Gıda ve Market Birim Fiyat Karşılaştırması",
+          "metric_label": "Hedef",
+          "value": "Birim fiyat odaklı liste ve mevsimsel alım",
+          "potential_saving_pct": 20,
+          "status": "active",
+          "source_url": "https://www.ticaret.gov.tr/"
+        }
+      ]
+    }
+  }
+}
