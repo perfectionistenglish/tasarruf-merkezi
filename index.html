@@ -2509,15 +2509,30 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         (el) => el !== formContainer && el.children.length >= 2 && (el.textContent || "").includes("TL")
       ) || sectionRoot;
 
+    const evidenceHeading = Array.from(document.querySelectorAll("h1, h2, h3, h4")).find((h) =>
+      (h.textContent || "").trim() === "Topluluk İndirim Kanıtları"
+    );
+    const evidenceSection =
+      (evidenceHeading && (evidenceHeading.closest("section") || evidenceHeading.parentElement.parentElement)) ||
+      sectionRoot;
+    const anchorTarget =
+      (evidenceHeading && evidenceHeading.nextElementSibling) ||
+      evidenceSection.firstElementChild;
+
     let toolbar = document.getElementById("tm-evidence-toolbar");
     if (!toolbar) {
       toolbar = document.createElement("div");
       toolbar.id = "tm-evidence-toolbar";
       toolbar.className = "tm-toolbar";
+      toolbar.style.marginTop = "10px";
       toolbar.innerHTML = `
-        <span style="font-size:12px;color:#475569;">Eklediğiniz kanıtlar tarayıcıda (localStorage) saklanır.</span>
+        <span style="font-size:12px;color:#475569;">Ekledikleriniz tarayıcıda (localStorage) saklanır.</span>
         <button type="button" id="tm-reset-evidence-btn" class="tm-btn-mini tm-btn-danger">Eklediklerimi Sıfırla</button>
       `;
+    }
+    if (anchorTarget && anchorTarget.parentElement) {
+      anchorTarget.insertAdjacentElement("afterend", toolbar);
+    } else if (listContainer && listContainer.parentElement) {
       listContainer.parentElement.insertBefore(toolbar, listContainer);
     }
 
