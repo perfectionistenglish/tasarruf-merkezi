@@ -2244,4 +2244,456 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 })();
 </script>
 
+<!-- TASARRUF_MERKEZI_ENHANCEMENTS_START -->
+<style>
+  .tm-live-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    font-size: 12px;
+    color: #334155;
+  }
+  .tm-source-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .tm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 11px;
+    border: 1px solid transparent;
+  }
+  .tm-badge-ok {
+    background: #ecfdf5;
+    color: #065f46;
+    border-color: #a7f3d0;
+  }
+  .tm-badge-warn {
+    background: #fffbeb;
+    color: #92400e;
+    border-color: #fde68a;
+  }
+  .tm-item-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .tm-btn-mini {
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tm-btn-mini:hover {
+    background: #f1f5f9;
+  }
+  .tm-btn-danger {
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fef2f2;
+  }
+  .tm-btn-danger:hover {
+    background: #fee2e2;
+  }
+  .tm-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 12px 0;
+  }
+</style>
+
+<script>
+(function () {
+  const STORAGE_KEYS = {
+    EVIDENCE: "tm_community_evidence_v1",
+    COMMITMENTS: "tm_user_commitments_v1",
+    PROFILE: "tm_user_profile_v1",
+    TIPS: "tm_user_tips_v1"
+  };
+
+  const FALLBACK_DATA = {
+    meta: {
+      last_updated: new Date().toISOString(),
+      mode: "local-fallback",
+      source_checks: {
+        TCMB: { reachable: true, label: "TCMB" },
+        EPDK: { reachable: true, label: "EPDK" },
+        BTK: { reachable: true, label: "BTK" },
+        DASK: { reachable: true, label: "DASK" }
+      }
+    },
+    categories: {},
+    items: {},
+    benchmarks: {}
+  };
+
+  function safeReadStorage(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function safeWriteStorage(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {}
+  }
+
+  function formatDateTR(isoOrStr) {
+    if (!isoOrStr) return "Bilinmiyor";
+    const d = new Date(isoOrStr);
+    if (Number.isNaN(d.getTime())) return String(isoOrStr);
+    return d.toLocaleString("tr-TR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  function isolateMainPageSummary() {
+    const headings = Array.from(document.querySelectorAll("h1, h2, h3, h4, section, div"));
+    headings.forEach((el) => {
+      const text = (el.textContent || "").trim();
+      if (text.includes("Mert Kaya") && text.includes("Tasarruf ve Takip Özeti")) {
+        const card = el.closest("section, .card, [class*='panel'], [class*='summary']") || el.parentElement;
+        if (card && card.parentElement && card.parentElement.tagName !== "BODY" && card.querySelectorAll("section").length === 0) {
+          card.style.display = "none";
+        }
+      }
+    });
+
+    document.querySelectorAll("button, a").forEach((btn) => {
+      const label = (btn.textContent || "").trim();
+      if (label === "Kullanıcı Paneli" || label === "Tam Ekran Kullanıcı Panelini Aç") {
+        btn.addEventListener("click", (e) => {
+          const panelSection =
+            document.querySelector("#user-panel, #kullanici-paneli, [data-panel='user']") ||
+            Array.from(document.querySelectorAll("section, div")).find((s) =>
+              (s.textContent || "").includes("Kullanıcı Paneli") && s.querySelector("input, form, table")
+            );
+          if (panelSection) {
+            e.preventDefault();
+            panelSection.style.display = "";
+            panelSection.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+      }
+    });
+  }
+
+  function renderLiveStatusBar(payload) {
+    const meta = payload?.meta || FALLBACK_DATA.meta;
+    const checks = meta.source_checks || FALLBACK_DATA.meta.source_checks;
+    const footer =
+      document.querySelector("footer") ||
+      Array.from(document.querySelectorAll("div, section")).reverse().find((el) =>
+        (el.textContent || "").includes("MaiMahru") && (el.textContent || "").includes("maimahru.com.tr")
+      ) ||
+      document.body;
+
+    let bar = document.getElementById("tm-live-status-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "tm-live-status-bar";
+      bar.className = "tm-live-bar";
+      footer.appendChild(bar);
+    }
+
+    const sourceOrder = ["TCMB", "EPDK", "BTK", "DASK"];
+    const dynamicKeys = Object.keys(checks || {});
+    const keysToShow = Array.from(new Set([...sourceOrder, ...dynamicKeys]));
+
+    const badgesHtml = keysToShow
+      .map((srcKey) => {
+        const entry = checks[srcKey];
+        const isOk = typeof entry === "object" && entry !== null ? Boolean(entry.reachable) : Boolean(entry);
+        const cls = isOk ? "tm-badge tm-badge-ok" : "tm-badge tm-badge-warn";
+        const statusText = isOk ? "Aktif" : "Yedek";
+        return `<span class="${cls}" title="${srcKey} kaynak durumu: ${statusText}">${srcKey}: ${statusText}</span>`;
+      })
+      .join("");
+
+    const modeNote = payload?.__fallback ? " (Yerel Yedek)" : "";
+    bar.innerHTML = `
+      <div>
+        <strong>Canlı Veri Güncelleme:</strong>
+        <span data-live-updated>${formatDateTR(meta.last_updated)}</span>${modeNote}
+      </div>
+      <div class="tm-source-badges">${badgesHtml}</div>
+    `;
+  }
+
+  function applyJsonBenchmarks(payload) {
+    const categories = payload?.categories || {};
+    const items = payload?.items || {};
+    const benchmarks = payload?.benchmarks || {};
+
+    document.querySelectorAll("[data-live-category]").forEach((el) => {
+      const catKey = el.getAttribute("data-live-category");
+      const cat = categories[catKey];
+      if (!cat) return;
+      const target = el.getAttribute("data-live-target");
+      if (target === "label" && cat.label) el.textContent = cat.label;
+      if (target === "saving_pct" && typeof cat.potential_saving_pct === "number") {
+        el.textContent = `%${cat.potential_saving_pct}`;
+      }
+      if (target === "value" && cat.value !== undefined) el.textContent = String(cat.value);
+    });
+
+    document.querySelectorAll("[data-live-item]").forEach((el) => {
+      const itemKey = el.getAttribute("data-live-item");
+      const item = items[itemKey];
+      if (!item) return;
+      if (item.value !== undefined && el.getAttribute("data-live-field") === "value") {
+        el.textContent = String(item.value);
+      }
+      if (item.metric_label && el.getAttribute("data-live-field") === "metric") {
+        el.textContent = item.metric_label;
+      }
+      if (item.potential_saving_pct !== undefined && el.getAttribute("data-live-field") === "saving_pct") {
+        el.textContent = `%${item.potential_saving_pct}`;
+      }
+      if (item.source_url && el.tagName === "A") {
+        el.href = item.source_url;
+      }
+    });
+
+    if (benchmarks && typeof benchmarks === "object") {
+      window.__TM_ACTIVE_BENCHMARKS__ = benchmarks;
+    }
+  }
+
+  function enhanceEvidencePersistence() {
+    const submitBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+      (b.textContent || "").trim() === "Kanıtı Listeye Ekle"
+    );
+    if (!submitBtn) return;
+
+    const formContainer = submitBtn.closest("div, form, section") || submitBtn.parentElement;
+    const inputs = Array.from(formContainer.querySelectorAll("input, select"));
+    const sectionRoot = formContainer.closest("section") || formContainer.parentElement || document.body;
+
+    const listContainer =
+      Array.from(sectionRoot.querySelectorAll("div, ul")).find(
+        (el) => el !== formContainer && el.children.length >= 2 && (el.textContent || "").includes("TL")
+      ) || sectionRoot;
+
+    let toolbar = document.getElementById("tm-evidence-toolbar");
+    if (!toolbar) {
+      toolbar = document.createElement("div");
+      toolbar.id = "tm-evidence-toolbar";
+      toolbar.className = "tm-toolbar";
+      toolbar.innerHTML = `
+        <span style="font-size:12px;color:#475569;">Eklediğiniz kanıtlar tarayıcıda (localStorage) saklanır.</span>
+        <button type="button" id="tm-reset-evidence-btn" class="tm-btn-mini tm-btn-danger">Eklediklerimi Sıfırla</button>
+      `;
+      listContainer.parentElement.insertBefore(toolbar, listContainer);
+    }
+
+    function renderSavedEvidence() {
+      listContainer.querySelectorAll("[data-tm-custom-evidence='1']").forEach((n) => n.remove());
+      const saved = safeReadStorage(STORAGE_KEYS.EVIDENCE, []);
+      saved.forEach((item) => {
+        const card = document.createElement("div");
+        card.setAttribute("data-tm-custom-evidence", "1");
+        card.style.cssText =
+          "padding:12px 14px;margin-bottom:10px;border-radius:12px;border:1px solid #bbf7d0;background:#f0fdf4;";
+        const diff = Number(item.oldAmount || 0) - Number(item.newAmount || 0);
+        const diffText = diff > 0 ? `+${diff.toLocaleString("tr-TR")} TL` : "Güncellendi";
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong>${item.name || "Kullanıcı"} · ${item.city || "Türkiye"}</strong>
+            <span class="tm-badge tm-badge-ok">${diffText}</span>
+          </div>
+          <div style="font-size:13px;margin-top:4px;color:#1e293b;">
+            ${item.category || "Tasarruf Kanıtı"}: ${Number(item.oldAmount || 0).toLocaleString("tr-TR")} TL → ${Number(item.newAmount || 0).toLocaleString("tr-TR")} TL
+          </div>
+          <div class="tm-item-actions">
+            <button type="button" class="tm-btn-mini tm-btn-danger" data-delete-evidence="${item.id}">Sil</button>
+          </div>
+        `;
+        card.querySelector("[data-delete-evidence]").addEventListener("click", () => {
+          const updated = safeReadStorage(STORAGE_KEYS.EVIDENCE, []).filter((x) => x.id !== item.id);
+          safeWriteStorage(STORAGE_KEYS.EVIDENCE, updated);
+          renderSavedEvidence();
+        });
+        listContainer.prepend(card);
+      });
+    }
+
+    submitBtn.addEventListener("click", () => {
+      const values = inputs.map((i) => (i.value || "").trim());
+      if (!values.some(Boolean)) return;
+      const record = {
+        id: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        name: values[0] || "Kullanıcı",
+        city: values[1] || "İstanbul",
+        category: values[2] || "Fatura / Abonelik Tasarrufu",
+        oldAmount: values[3] || "0",
+        newAmount: values[4] || "0"
+      };
+      const current = safeReadStorage(STORAGE_KEYS.EVIDENCE, []);
+      current.push(record);
+      safeWriteStorage(STORAGE_KEYS.EVIDENCE, current);
+      setTimeout(renderSavedEvidence, 30);
+    });
+
+    const resetBtn = document.getElementById("tm-reset-evidence-btn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        safeWriteStorage(STORAGE_KEYS.EVIDENCE, []);
+        renderSavedEvidence();
+      });
+    }
+
+    renderSavedEvidence();
+  }
+
+  function enhanceUserPanelPersistence() {
+    const addCommitmentBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+      (b.textContent || "").trim() === "Takibe Ekle"
+    );
+    if (!addCommitmentBtn) return;
+
+    const panelContainer = addCommitmentBtn.closest("section") || addCommitmentBtn.parentElement.parentElement;
+    const inputs = Array.from(panelContainer.querySelectorAll("input, select"));
+
+    let listBox = document.getElementById("tm-saved-commitments-box");
+    if (!listBox) {
+      listBox = document.createElement("div");
+      listBox.id = "tm-saved-commitments-box";
+      listBox.style.marginTop = "12px";
+      addCommitmentBtn.parentElement.insertAdjacentElement("afterend", listBox);
+    }
+
+    function renderCommitments() {
+      const items = safeReadStorage(STORAGE_KEYS.COMMITMENTS, []);
+      if (!items.length) {
+        listBox.innerHTML = "";
+        return;
+      }
+      const rowsHtml = items
+        .map(
+          (c) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;margin-bottom:8px;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;">
+            <div>
+              <strong>${c.service}</strong> · <span>${Number(c.amount || 0).toLocaleString("tr-TR")} TL/ay</span> · <span>${c.date}</span>
+            </div>
+            <button type="button" class="tm-btn-mini tm-btn-danger" data-del-c="${c.id}">Sil</button>
+          </div>`
+        )
+        .join("");
+
+      listBox.innerHTML = `
+        <div class="tm-toolbar">
+          <strong>Kaydedilen Taahhütlerim (${items.length})</strong>
+          <button type="button" id="tm-reset-commitments-btn" class="tm-btn-mini tm-btn-danger">Varsayılana Sıfırla</button>
+        </div>
+        ${rowsHtml}
+      `;
+
+      listBox.querySelectorAll("[data-del-c]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-del-c");
+          const next = safeReadStorage(STORAGE_KEYS.COMMITMENTS, []).filter((x) => x.id !== id);
+          safeWriteStorage(STORAGE_KEYS.COMMITMENTS, next);
+          renderCommitments();
+        });
+      });
+
+      const resetC = document.getElementById("tm-reset-commitments-btn");
+      if (resetC) {
+        resetC.addEventListener("click", () => {
+          safeWriteStorage(STORAGE_KEYS.COMMITMENTS, []);
+          renderCommitments();
+        });
+      }
+    }
+
+    addCommitmentBtn.addEventListener("click", () => {
+      const service = (inputs[0]?.value || "").trim();
+      const amount = (inputs[1]?.value || "").trim();
+      const date = (inputs[2]?.value || "").trim();
+      if (!service && !amount) return;
+      const next = safeReadStorage(STORAGE_KEYS.COMMITMENTS, []);
+      next.push({
+        id: "cm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        service: service || "Yeni Taahhüt",
+        amount: amount || "0",
+        date: date || new Date().toLocaleDateString("tr-TR")
+      });
+      safeWriteStorage(STORAGE_KEYS.COMMITMENTS, next);
+      setTimeout(renderCommitments, 30);
+    });
+
+    document.querySelectorAll("input[type='number'], input[type='text'], select").forEach((field, idx) => {
+      const key = `${STORAGE_KEYS.PROFILE}_${idx}`;
+      const savedVal = safeReadStorage(key, null);
+      if (savedVal !== null && savedVal !== undefined && !field.closest("[id*='evidence']")) {
+        if (field.value !== String(savedVal)) {
+          field.value = savedVal;
+        }
+      }
+      field.addEventListener("change", () => {
+        safeWriteStorage(key, field.value);
+      });
+    });
+
+    renderCommitments();
+  }
+
+  async function loadLivePrices() {
+    try {
+      const res = await fetch("./data/live_prices.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const payload = await res.json();
+      window.__LIVE_PRICES__ = payload;
+      renderLiveStatusBar(payload);
+      applyJsonBenchmarks(payload);
+      document.dispatchEvent(new CustomEvent("livePricesLoaded", { detail: payload }));
+    } catch (_) {
+      const fallback = Object.assign({ __fallback: true }, FALLBACK_DATA);
+      window.__LIVE_PRICES__ = fallback;
+      renderLiveStatusBar(fallback);
+      applyJsonBenchmarks(fallback);
+      document.dispatchEvent(new CustomEvent("livePricesLoaded", { detail: fallback }));
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    isolateMainPageSummary();
+    enhanceEvidencePersistence();
+    enhanceUserPanelPersistence();
+    loadLivePrices();
+  });
+})();
+</script>
+<!-- TASARRUF_MERKEZI_ENHANCEMENTS_END -->
+
 </body></html>
