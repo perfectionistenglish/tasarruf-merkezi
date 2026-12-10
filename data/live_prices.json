@@ -2,7 +2,7 @@
   "meta": {
     "platform": "tasarruf-merkezi",
     "currency": "TRY",
-    "last_updated": "2026-12-09T19:50:29Z",
+    "last_updated": "2026-12-10T21:47:36Z",
     "source_mode": "free_open_feeds_no_api_key",
     "source_checks": {
       "tcmb_site": {
@@ -18,8 +18,8 @@
         "status_code": 200
       },
       "dask_site": {
-        "reachable": false,
-        "error": "HTTP Error 504: Gateway Timeout"
+        "reachable": true,
+        "status_code": 200
       }
     }
   },
