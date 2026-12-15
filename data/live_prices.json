@@ -2,12 +2,12 @@
   "meta": {
     "platform": "tasarruf-merkezi",
     "currency": "TRY",
-    "last_updated": "2026-12-13T20:45:28Z",
+    "last_updated": "2026-12-15T00:10:19Z",
     "source_mode": "free_open_feeds_no_api_key",
     "source_checks": {
       "tcmb_site": {
-        "reachable": true,
-        "status_code": 200
+        "reachable": false,
+        "error": "<urlopen error [Errno 101] Network is unreachable>"
       },
       "epdk_site": {
         "reachable": true,
